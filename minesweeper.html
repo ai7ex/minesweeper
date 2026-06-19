@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сапер — WebDataRocks (Ідеальна Версія)</title>
+
+<link rel="stylesheet" href="https://cdn.webdatarocks.com/latest/webdatarocks.min.css"/>
+<script src="https://cdn.webdatarocks.com/latest/webdatarocks.toolbar.min.js"></script>
+<script src="https://cdn.webdatarocks.com/latest/webdatarocks.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1a1a2e;
+    font-family: 'Inter', sans-serif;
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    user-select: none;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #45f9ffd9;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.649);
+    margin-bottom: 16px;
+  }
+
+  .difficulty-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .diff-btn {
+    background: #380cca;
+    border: 1px solid #444;
+    color: #aaa;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+  }
+
+  .diff-btn:hover, .diff-btn.active {
+    border-color: #afaead;
+    color: #b9b9b9;
+    background: rgba(240,165,0,0.15);
+  }
+
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    background: #16213e;
+    border: 1px solid #d7d6d5;
+    border-radius: 6px;
+    padding: 12px 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 0 16px rgba(240,165,0,0.15);
+  }
+
+  .hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hud-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #888;
+  }
+
+  .hud-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #d0cec9;
+    min-width: 50px;
+    text-align: center;
+  }
+
+  #mines-count { color: #e74c3c; }
+  #timer-val   { color: #2ecc71; }
+  #best-time   { color: #f39c12; font-size: 1.2rem; }
+
+  .hud-divider {
+    width: 1px;
+    height: 40px;
+    background: #f0a50044;
+  }
+
+  .icon-btn {
+    background: none;
+    border: 1px solid #c8c8c8;
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .icon-btn:hover { background: rgba(240,165,0,0.2); }
+  .icon-btn.active-mode { background: rgba(231, 76, 60, 0.3); border-color: #e74c3c; }
+
+  #game-status {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    min-height: 1.5rem;
+    margin-bottom: 8px;
+    text-align: center;
+    color: #b7b5b1;
+  }
+
+  /* --- WDR Container --- */
+  #wdr-container-wrapper {
+    width: 100%;
+    max-width: 95vw;
+    max-height: 75vh;
+    overflow: auto;
+    border-radius: 6px;
+    box-shadow: 0 0 15px rgba(69, 249, 255, 0.1);
+    background: #1a1a2e;
+    padding: 4px;
+  }
+
+  #wdr-container { width: 100%; background: transparent; }
+
+  .fm-pivot-view .fm-grid-layout { background: transparent !important; }
+  .fm-toolbar, .fm-header, .fm-header-r, th.fm-r, .fm-rows-header { display: none !important; }
+
+  /* Налаштування базової клітинки WDR для ідеального центрування */
+  .fm-grid-layout td {
+    position: relative !important; /* Важливо для абсолютного позиціювання всередині */
+    padding: 0 !important;
+    border: 1px solid #2a2a4a !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    background: transparent !important;
+    color: transparent !important; 
+    overflow: hidden !important;
+  }
+
+  /* відцентрований контейнер */
+  .saper-cell {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 16px !important; /* Менший шрифт, як ви просили */
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: filter 0.1s;
+    line-height: 1;
+  }
+  .saper-cell:active { filter: brightness(0.7); }
+
+  /* Кольори фону станів клітинок */
+  .saper-cell.cell-closed { background: #2c3e6e; }
+  .saper-cell.cell-closed:hover { background: #344480; }
+  .saper-cell.cell-open { background: #111827; cursor: default; }
+  .saper-cell.cell-flagged { background: #2c3e6e; }
+  .saper-cell.cell-mine { background: #7f1d1d; }
+  .saper-cell.cell-mine-reveal { background: #2c1d1d; }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: #888;
+    letter-spacing: 0.05em;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+
+  .wdr-hint {
+    margin-top: 10px;
+    font-size: 0.75rem;
+    color: #555;
+    text-align: center;
+    letter-spacing: 0.05em;
+}
+</style>
+</head>
+<body>
+
+<h1>Гра Сапер</h1>
+
+<div class="difficulty-bar">
+  <button class="diff-btn active" id="btn-easy" onclick="setDifficulty('easy')">Легко 9×9</button>
+  <button class="diff-btn" id="btn-medium" onclick="setDifficulty('medium')">Середньо 16×16</button>
+  <button class="diff-btn" id="btn-hard" onclick="setDifficulty('hard')">Важко 16×30</button>
+  <button class="diff-btn" id="btn-custom" onclick="setCustomDifficulty()">Кастом</button>
+</div>
+
+<div class="hud">
+  <div class="hud-item">
+    <span class="hud-label">Міни</span>
+    <span class="hud-value" id="mines-count">10</span>
+  </div>
+  <div class="hud-divider"></div>
+  <div class="hud-item">
+    <button id="face-btn" class="icon-btn" onclick="newGame()" title="Нова гра">🙂</button>
+  </div>
+  <div class="hud-divider"></div>
+  <div class="hud-item">
+    <span class="hud-label">Режим</span>
+    <button id="mode-btn" class="icon-btn" onclick="toggleInputMode()" title="Режим: Копати / Прапорець">⛏️</button>
+  </div>
+  <div class="hud-divider"></div>
+  <div class="hud-item">
+    <span class="hud-label">Час</span>
+    <span class="hud-value" id="timer-val">000</span>
+  </div>
+  <div class="hud-item" style="min-width: 60px;">
+    <span class="hud-label">Рекорд</span>
+    <span class="hud-value" id="best-time">---</span>
+  </div>
+</div>
+
+<div id="game-status"></div>
+
+<div id="wdr-container-wrapper">
+  <div id="wdr-container"></div>
+</div>
+
+<div class="legend">
+  <span>🖱️ Клік — відкрити</span>
+  <span>🖱️ Правий клік (або режим 🚩) - прапорець</span>
+</div>
+<div class="wdr-hint">*Created by Oleksii Solovar </div>
+
+<script>
+/* СТАН ГРИ  */
+const DIFFICULTIES = {
+  easy:   { id: 'easy', rows: 9,  cols: 9,  mines: 10 },
+  medium: { id: 'medium', rows: 16, cols: 16, mines: 40 },
+  hard:   { id: 'hard', rows: 16, cols: 30, mines: 99 },
+};
+
+let config     = DIFFICULTIES.easy;
+let board      = [];
+let gameState  = 'idle';
+let firstClick = true;
+let timerVal   = 0;
+let timerRef   = null;
+let flagCount  = 0;
+let pivot      = null;
+let inputMode  = 'dig'; 
+
+// Надійне завантаження рекордів з фільтрацією "битих" нульових значень
+let defaultTimes = { easy: null, medium: null, hard: null, custom: null };
+let bestTimes = { ...defaultTimes };
+
+try {
+  let rawData = localStorage.getItem('wdrSaperBestTimes');
+  if (rawData) {
+    let parsedData = JSON.parse(rawData);
+    if (typeof parsedData === 'object') {
+      for (let k in defaultTimes) {
+        if (typeof parsedData[k] === 'number' && parsedData[k] > 0) {
+          bestTimes[k] = parsedData[k];
+        }
+      }
+    }
+  }
+} catch(e) { console.warn("Не вдалося завантажити рекорди."); }
+
+/*  ЛОГІКА ДОШКИ  */
+function createBoard() {
+  return Array.from({ length: config.rows }, () =>
+    Array.from({ length: config.cols }, () => ({ mine: false, adj: 0, state: 'closed' }))
+  );
+}
+
+function placeMines(safeRow, safeCol) {
+  let placed = 0;
+  while (placed < config.mines) {
+    const r = Math.floor(Math.random() * config.rows);
+    const c = Math.floor(Math.random() * config.cols);
+    if (board[r][c].mine) continue;
+    if (Math.abs(r - safeRow) <= 1 && Math.abs(c - safeCol) <= 1) continue; 
+    board[r][c].mine = true;
+    placed++;
+  }
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) {
+      if (board[r][c].mine) { board[r][c].adj = -1; continue; }
+      let cnt = 0;
+      for (let dr = -1; dr <= 1; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r+dr, nc = c+dc;
+          if (nr>=0 && nr<config.rows && nc>=0 && nc<config.cols && board[nr][nc].mine) cnt++;
+        }
+      board[r][c].adj = cnt;
+    }
+  }
+}
+
+function floodOpen(r, c) {
+  const stack = [[r, c]];
+  while (stack.length) {
+    const [cr, cc] = stack.pop();
+    if (cr<0||cr>=config.rows||cc<0||cc>=config.cols) continue;
+    const cell = board[cr][cc];
+    if (cell.state !== 'closed' && cell.state !== 'question') continue;
+    
+    cell.state = 'open';
+    if (cell.adj === 0) {
+      for (let dr=-1; dr<=1; dr++)
+        for (let dc=-1; dc<=1; dc++)
+          stack.push([cr+dr, cc+dc]);
+    }
+  }
+}
+
+function checkWin() {
+  let safeCells = 0, safeOpen = 0;
+  let mines = 0, minesFlagged = 0, wrongFlags = 0;
+
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) {
+      const cell = board[r][c];
+      if (!cell.mine) {
+        safeCells++;
+        if (cell.state === 'open') safeOpen++;
+        if (cell.state === 'flag') wrongFlags++;
+      } else {
+        mines++;
+        if (cell.state === 'flag') minesFlagged++;
+      }
+    }
+  }
+  
+  if (safeOpen === 0) return false;
+  if (safeOpen === safeCells) return true;
+  if (minesFlagged === mines && wrongFlags === 0) return true;
+
+  return false;
+}
+
+function revealAllMines() {
+  for (let r = 0; r < config.rows; r++)
+    for (let c = 0; c < config.cols; c++)
+      if (board[r][c].mine && board[r][c].state !== 'flag' && board[r][c].state !== 'exploded')
+        board[r][c].state = 'mine-reveal';
+}
+
+/*  ГЕНЕРАЦІЯ ДАНИХ WEBDATAROCKS  */
+function buildData() {
+  const data = [];
+  const colNames = Array.from({ length: config.cols }, (_, c) => `C${String(c).padStart(2,'0')}`);
+
+  const typeDef = { Row: { type: "string" } };
+  colNames.forEach(cn => { typeDef[cn] = { type: "string" }; });
+  data.push(typeDef);
+
+  for (let r = 0; r < config.rows; r++) {
+    const rowObj = { Row: `R${String(r).padStart(2,'0')}` };
+    for (let c = 0; c < config.cols; c++) {
+      rowObj[colNames[c]] = " ";
+    }
+    data.push(rowObj);
+  }
+  return { data };
+}
+
+function buildReport() {
+  const colNames = Array.from({ length: config.cols }, (_, c) => `C${String(c).padStart(2,'0')}`);
+  return {
+    dataSource: { data: buildData().data },
+    slice: {
+      rows: [{ uniqueName: 'Row' }],
+      columns: [{ uniqueName: '[Measures]' }],
+      measures: colNames.map(cn => ({ uniqueName: cn, aggregation: 'none' }))
+    },
+    options: {
+      grid: { showHeaders: false, showTotals: false, showGrandTotals: 'off', title: '' },
+      configuratorActive: false,
+      configuratorButton: false,
+      showAggregations: false,
+      showCalculatedValuesButton: false,
+      showDrillThroughConfigurator: false,
+      showMembersSorting: false,
+      sorting: 'off'
+    }
+  };
+}
+
+/*  МАЛЮВАННЯ КЛІТИНОК  */
+function customizeCellFn(cell, data) {
+  if (data.type !== 'value' || !data.rows || !data.measure) {
+    cell.style['display'] = 'none';
+    return;
+  }
+
+  const rowCap = data.rows[0].caption;
+  const colUnique = data.measure.uniqueName;
+  
+  const r = parseInt(rowCap.replace('R',''), 10);
+  const c = parseInt(colUnique.replace('C',''), 10);
+  
+  if (isNaN(r) || isNaN(c) || r < 0 || c < 0 || r >= config.rows || c >= config.cols) return;
+
+  const bCell = board[r][c];
+  let cls = 'cell-closed';
+  let txt = ''; 
+  let color = '#ffffff';
+
+  if (bCell.state === 'closed') {
+    cls = 'cell-closed';
+  } else if (bCell.state === 'flag') {
+    cls = 'cell-flagged'; txt = '🚩';
+  } else if (bCell.state === 'question') {
+    cls = 'cell-closed'; txt = '?';
+  } else if (bCell.state === 'mine-reveal') {
+    cls = 'cell-mine-reveal'; txt = '💣';
+  } else if (bCell.state === 'exploded') {
+    cls = 'cell-mine'; txt = '💥';
+  } else if (bCell.state === 'open') {
+    cls = 'cell-open';
+    if (bCell.adj > 0) {
+      txt = String(bCell.adj);
+      const colors = ['#3498db', '#2ecc71', '#e74c3c', '#9b59b6', '#e67e22', '#1abc9c', '#e91e63', '#bdc3c7'];
+      color = colors[bCell.adj - 1] || '#ffffff';
+    }
+  }
+
+  // Інжектуємо абсолютний контейнер
+  cell.text = `<div class="saper-cell ${cls}" data-r="${r}" data-c="${c}" style="color: ${color};">${txt}</div>`;
+}
+
+/* БРАУЗЕРНІ (НАТИВНІ) СЛУХАЧІ КЛІКІВ */
+window.onload = function() {
+  const wrapper = document.getElementById('wdr-container-wrapper');
+
+  wrapper.addEventListener('click', function(e) {
+    handleDOMClick(e, false);
+  });
+
+  wrapper.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    handleDOMClick(e, true);
+  });
+
+  newGame();
+};
+
+function handleDOMClick(e, isRightClick) {
+  if (gameState === 'lost' || gameState === 'won') return;
+
+  let target = e.target.closest('.saper-cell');
+  if (!target) return;
+
+  const r = parseInt(target.getAttribute('data-r'), 10);
+  const c = parseInt(target.getAttribute('data-c'), 10);
+
+  if (isNaN(r) || isNaN(c)) return;
+
+  if (inputMode === 'flag' && !isRightClick) {
+    handleCellClick(r, c, true);
+  } else {
+    handleCellClick(r, c, isRightClick);
+  }
+}
+
+/*  ЛОГІКА ВЗАЄМОДІЇ  */
+function toggleInputMode() {
+  inputMode = inputMode === 'dig' ? 'flag' : 'dig';
+  const btn = document.getElementById('mode-btn');
+  if (inputMode === 'flag') {
+    btn.textContent = '🚩';
+    btn.classList.add('active-mode');
+  } else {
+    btn.textContent = '⛏️';
+    btn.classList.remove('active-mode');
+  }
+}
+
+function handleCellClick(r, c, isFlag) {
+  if (r < 0 || r >= config.rows || c < 0 || c >= config.cols) return;
+  const cell = board[r][c];
+
+  if (isFlag) {
+    if (cell.state === 'open') return;
+    if (cell.state === 'closed') { cell.state = 'flag'; flagCount++; }
+    else if (cell.state === 'flag') { cell.state = 'question'; flagCount--; }
+    else if (cell.state === 'question') { cell.state = 'closed'; }
+    updateHUD();
+    checkGameState();
+    refreshBoardDOM();
+    return;
+  }
+
+  if (cell.state === 'open' && cell.adj > 0) {
+    let flagsAround = 0;
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        const nr = r+dr, nc = c+dc;
+        if (nr>=0 && nr<config.rows && nc>=0 && nc<config.cols && board[nr][nc].state === 'flag') flagsAround++;
+      }
+    
+    if (flagsAround === cell.adj) {
+      let changed = false;
+      for (let dr = -1; dr <= 1; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r+dr, nc = c+dc;
+          if (nr>=0 && nr<config.rows && nc>=0 && nc<config.cols) {
+            const ncell = board[nr][nc];
+            if (ncell.state === 'closed' || ncell.state === 'question') {
+              openCellLogic(nr, nc);
+              changed = true;
+            }
+          }
+        }
+      if (changed) { checkGameState(); refreshBoardDOM(); }
+    }
+    return;
+  }
+
+  if (cell.state !== 'closed' && cell.state !== 'question') return;
+  
+  openCellLogic(r, c);
+  checkGameState();
+  refreshBoardDOM();
+}
+
+function openCellLogic(r, c) {
+  if (gameState === 'idle') {
+    gameState = 'playing';
+    firstClick = true;
+  }
+  if (firstClick) {
+    placeMines(r, c);
+    firstClick = false;
+    startTimer();
+  }
+  const cell = board[r][c];
+  if (cell.mine) {
+    cell.state = 'exploded';
+    gameState = 'lost';
+  } else {
+    floodOpen(r, c);
+  }
+}
+
+// ПЕРЕВІРКА РЕКОРДУ
+function checkGameState() {
+  if (gameState === 'lost') {
+    stopTimer();
+    revealAllMines();
+    document.getElementById('face-btn').textContent = '😵';
+    document.getElementById('game-status').textContent = '💥 Ви підірвалися!';
+    document.getElementById('game-status').style.color = '#e74c3c';
+  } else if (gameState === 'playing' && checkWin()) {
+    gameState = 'won';
+    stopTimer();
+    document.getElementById('face-btn').textContent = '😎';
+    
+    let recordMsg = '';
+    const diff = config.id;
+    const currentRecord = bestTimes[diff];
+    
+    let isNewRecord = false;
+    // Перевіряємо, чи рекорд відсутній, або новий час кращий
+    if (typeof currentRecord !== 'number') {
+        isNewRecord = true;
+    } else if (timerVal < currentRecord) {
+        isNewRecord = true;
+    }
+
+    if (isNewRecord) {
+        bestTimes[diff] = timerVal || 1; // Запобігаємо запису 0 (аномалія першого кліку)
+        try { localStorage.setItem('wdrSaperBestTimes', JSON.stringify(bestTimes)); } catch(e) {}
+        recordMsg = ' 🏆 Новий рекорд!';
+    }
+    
+    document.getElementById('game-status').textContent = `🎉 Перемога! Час: ${timerVal} сек.${recordMsg}`;
+    document.getElementById('game-status').style.color = '#2ecc71';
+    updateHUD();
+  }
+}
+
+// ПРЯМЕ ОНОВЛЕННЯ DOM
+function refreshBoardDOM() {
+  const cells = document.querySelectorAll('.saper-cell');
+  cells.forEach(div => {
+    const r = parseInt(div.getAttribute('data-r'), 10);
+    const c = parseInt(div.getAttribute('data-c'), 10);
+    const bCell = board[r][c];
+    
+    let cls = 'cell-closed';
+    let txt = '';
+    let color = '#ffffff';
+
+    if (bCell.state === 'closed') {
+      cls = 'cell-closed';
+    } else if (bCell.state === 'flag') {
+      cls = 'cell-flagged'; txt = '🚩';
+    } else if (bCell.state === 'question') {
+      cls = 'cell-closed'; txt = '?';
+    } else if (bCell.state === 'mine-reveal') {
+      cls = 'cell-mine-reveal'; txt = '💣';
+    } else if (bCell.state === 'exploded') {
+      cls = 'cell-mine'; txt = '💥';
+    } else if (bCell.state === 'open') {
+      cls = 'cell-open';
+      if (bCell.adj > 0) {
+        txt = String(bCell.adj);
+        const colors = ['#3498db', '#2ecc71', '#e74c3c', '#9b59b6', '#e67e22', '#1abc9c', '#e91e63', '#bdc3c7'];
+        color = colors[bCell.adj - 1] || '#ffffff';
+      }
+    }
+
+    if (div.innerHTML !== txt) div.innerHTML = txt;
+    if (div.style.color !== color) div.style.color = color;
+    div.className = `saper-cell ${cls}`;
+  });
+}
+
+/*  HUD ТА ТАЙМЕР  */
+function startTimer() {
+  stopTimer();
+  timerVal = 0;
+  updateTimerDisplay();
+  timerRef = setInterval(() => {
+    timerVal = Math.min(timerVal + 1, 999);
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerRef) { clearInterval(timerRef); timerRef = null; }
+}
+
+function updateTimerDisplay() {
+  document.getElementById('timer-val').textContent = String(timerVal).padStart(3, '0');
+}
+
+function updateHUD() {
+  let remaining = config.mines - flagCount;
+  let sign = remaining < 0 ? "-" : "";
+  document.getElementById('mines-count').textContent = sign + String(Math.abs(remaining)).padStart(sign ? 2 : 3, '0');
+
+  const record = bestTimes[config.id];
+  document.getElementById('best-time').textContent = (typeof record === 'number') ? String(record).padStart(3, '0') : '---';
+}
+
+function setDifficulty(level) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + level).classList.add('active');
+  config = DIFFICULTIES[level];
+  newGame();
+}
+
+function setCustomDifficulty() {
+  const rows = parseInt(prompt("Кількість рядків (5-50):", "16"));
+  const cols = parseInt(prompt("Кількість колонок (5-50):", "16"));
+  const mines = parseInt(prompt("Кількість мін:", "40"));
+
+  if (rows >= 5 && cols >= 5 && mines > 0 && mines < (rows * cols)) {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-custom').classList.add('active');
+    config = { id: 'custom', rows, cols, mines };
+    newGame();
+  } else {
+    alert("Некоректні значення! Кількість мін має бути меншою за площу поля.");
+  }
+}
+
+function newGame() {
+  stopTimer();
+  board      = createBoard();
+  gameState  = 'idle';
+  firstClick = true;
+  flagCount  = 0;
+  timerVal   = 0;
+  
+  document.getElementById('face-btn').textContent = '🙂';
+  document.getElementById('game-status').textContent = '';
+  document.getElementById('game-status').style.color = '#f0a500';
+  
+  updateTimerDisplay();
+  updateHUD();
+
+  if (pivot) { pivot.dispose(); pivot = null; }
+  pivot = new WebDataRocks({
+    container: '#wdr-container',
+    toolbar: false,
+    report: buildReport(),
+    customizeCell: customizeCellFn
+  });
+}
+</script>
+</body>
+</html>
